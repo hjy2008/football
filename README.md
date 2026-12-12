@@ -75,6 +75,22 @@ uv sync
 2. 在项目下创建 `.venv/`；
 3. 严格按 `uv.lock` 安装 **68 个包**（首次约 500 MB：torch 241 MB + mediapipe + jaxlib + opencv …）。
 
+日常维护命令：
+
+```powershell
+# 看锁定结果
+uv tree
+
+# 校验 uv.lock 与 pyproject.toml 是否一致（CI 可挂这一步）
+uv lock --check
+
+# 升级依赖（会重写 uv.lock，改完重跑一次 check_env）
+uv lock --upgrade
+
+# 环境被外部改动（比如手动 pip install 过）后重建
+uv sync --reinstall
+```
+
 ### 2.3 环境自检
 
 ```powershell
