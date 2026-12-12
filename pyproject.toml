@@ -1,0 +1,33 @@
+[project]
+name = "football-goalkeeper-demo"
+version = "0.1.0"
+description = "足球守门机器人 · 答辩演示 Demo（MediaPipe 姿态识别 + YOLOv8 足球检测 + 抛物线轨迹预判）"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    # --- 直接依赖（全部钉死版本）---
+    "mediapipe==0.10.21",              # 姿态识别；>0.10.21 删除了本脚本用到的旧 solutions API
+    "numpy==1.26.4",                   # mediapipe 0.10.21 硬性要求 numpy<2
+    "opencv-python==4.11.0.86",        # ultralytics 硬依赖；与 contrib 同版本以避免 DLL 冲突
+    "opencv-contrib-python==4.11.0.86",# mediapipe 硬依赖
+    "ultralytics==8.3.100",            # YOLOv8 检测
+    "torch==2.8.0",                    # CPU 版 wheel，见下方 index 配置
+    "torchvision==0.23.0",             # 与 torch 2.8.0 官方配对版本
+    "jax==0.6.2",                      # mediapipe 传递依赖；<=0.6.2 才兼容 numpy<2
+    "jaxlib==0.6.2",                   # 与 jax 0.6.2 配对
+]
+
+[tool.uv]
+# 纯脚本项目，不构建成 wheel
+package = false
+
+# 只从 PyTorch 官方 CPU 源取 torch/torchvision：
+# Windows 上默认源是 CUDA 包（约 2.5 GB），CPU 包约 220 MB，yolov8n 推理完全够用。
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }

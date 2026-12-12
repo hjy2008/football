@@ -1,0 +1,19 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.uv/
+
+# 模型权重（首次运行自动下载 yolov8n.pt）
+*.pt
+
+# 运行产物
+demo_output.mp4
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
