@@ -8,8 +8,10 @@
 执行 `uv sync --reinstall` 重建即可。
 """
 import importlib
+import re
 import sys
 
+# 只比对主版本号，忽略本地版本标签（Windows CPU 源是 2.8.0+cpu，macOS 是 2.8.0）
 EXPECTED = {
     "mediapipe": "0.10.21",
     "numpy": "1.26.4",
@@ -65,7 +67,7 @@ for dist, want in EXPECTED.items():
     except PackageNotFoundError:
         check(f"{dist} == {want}", False, "未安装")
         continue
-    check(f"{dist} == {want}", got == want, got)
+    check(f"{dist} == {want}", re.sub(r"\+.*$", "", got) == want, got)
 
 print("\n[4] 关键能力")
 try:
@@ -80,9 +82,12 @@ except Exception as e:
 
 try:
     import cv2
+    import numpy as np
 
     check("cv2 VideoWriter(mp4v)", cv2.VideoWriter_fourcc(*"mp4v") is not None)
-    check("cv2 帧尺寸处理", cv2.resize.__module__ == "cv2")
+    small = cv2.resize(np.zeros((480, 640, 3), dtype=np.uint8), (320, 240))
+    check("cv2 resize / hstack", small.shape == (240, 320, 3)
+          and np.hstack([small, small]).shape == (240, 640, 3))
 except Exception as e:
     check("cv2 基础能力", False, f"{type(e).__name__}: {e}")
 
