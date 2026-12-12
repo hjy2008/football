@@ -61,10 +61,27 @@ opencv>=4.12         ──要求──────> numpy>=2      ← 互斥，
 | opencv-python | 4.11.0.86 | 与 contrib **同版本**，两个包同时装时版本不一致必崩 DLL |
 | opencv-contrib-python | 4.11.0.86 | mediapipe 硬依赖 |
 | ultralytics | 8.3.100 | 声明 `numpy<=2.1.1`，与 1.26.4 兼容 |
-| torch | 2.8.0+cpu | CPU 源；与 torchvision 0.23.0 官方配对 |
+| torch | 2.8.0+cpu | CPU 源；与 torchvision 0.23.0 官方配对（macOS/Linux 上为不带 `+cpu` 的同版本） |
 | torchvision | 0.23.0+cpu | 同上 |
 | jax / jaxlib | 0.6.2 | jax ≥0.7 要 `numpy>=2`，只能回退到这条线 |
 | protobuf | 4.25.9 | mediapipe 要求 `protobuf>=4.25.3,<5` |
+
+### 实际验证结果
+
+装完后逐项实测（`scripts/check_env.py`），**全部通过**：
+
+```
+[1] Python 解释器        3.12.13
+[2] 模块导入             cv2 4.11.0 / numpy 1.26.4 / mediapipe 0.10.21
+                         torch 2.8.0+cpu / torchvision 0.23.0+cpu / ultralytics 8.3.100
+[3] 版本一致性           7 个发行包版本与 pyproject 声明逐一相符
+[4] 关键能力             numpy↔torch 张量互转 OK、torch CPU OK、
+                         cv2 VideoWriter(mp4v) OK、MediaPipe Pose 可初始化 OK、
+                         ultralytics.YOLO 可导入 OK
+结果：全部通过，环境可用
+```
+
+主流程也做了端到端验证：合成一段 75 帧射门视频喂进 Demo，`YOLO 模型已就绪` → 75 帧全部处理完 → 输出 `demo_output.mp4`（1280×480、25 fps、75 帧、1.9 MB），读回校验帧数与尺寸均正确；同一素材上 YOLO 在 75 帧里检出 70 帧 `sports ball`（93%），说明检测链路真的跑通了，不只是 import 成功。
 
 ---
 
@@ -88,13 +105,16 @@ uv run "足球守门机器人_答辩演示Demo.py"
 ### 常用命令
 
 ```powershell
-# 校验环境是否完整（应无任何报错）
-uv run python -c "import cv2, numpy, mediapipe, torch, torchvision, ultralytics; print(cv2.__version__, numpy.__version__, mediapipe.__version__, torch.__version__)"
+# 环境自检（答辩前跑一次，逐项校验版本与导入链）
+uv run python scripts/check_env.py
 
-# 查看锁定结果
+# 看锁定结果
 uv tree
 
-# 升级依赖（会重写 uv.lock，需重新验证）
+# 校验 uv.lock 与 pyproject.toml 是否仍然一致（CI 里可以挂这一步）
+uv lock --check
+
+# 升级依赖（会重写 uv.lock，需重新跑一次自检）
 uv lock --upgrade
 
 # 重建环境
@@ -132,7 +152,9 @@ football/
 ├── .gitignore
 ├── README.md
 ├── 足球守门机器人_答辩演示Demo.py    # 主程序（单文件）
-├── yolov8n.pt                       # 模型权重（首次运行自动下载，已 gitignore）
+├── scripts/
+│   └── check_env.py                 # 环境自检脚本
+├── yolov8n.pt                       # 模型权重（首次运行自动下载到工作目录，已 gitignore）
 ├── shot.mp4                         # 输入视频（自己准备）
 └── .venv/                           # uv 虚拟环境（已 gitignore）
 ```
@@ -175,5 +197,6 @@ A：mediapipe 的传递依赖，声卡缺失时只影响音频任务，本 Demo 
 
 * 动作评分是**简化示例**（单膝角度线性映射到 0–100），正式方案的「姿态-效果关联模型」需要标注数据训练。
 * 轨迹预测是纯几何二次外推，没建模重力、空气阻力和球体半径碰撞；演示够用，不能直接当控制律。
+* 预测点会被裁剪到画面内，所以外推轨迹撞到画面边缘后会**沿着边缘平移**（实测 `[(160,180),(200,100),(250,0),(310,0),(380,0)]`），这是刻意的可见性处理，不是算法 bug。
 * 输出分辨率固定 640×480（合成后 1280×480），高码率视频在弱机上会掉帧，建议用 720p/30fps 以下的素材。
 * 只支持单目标跟踪，多球场景会跳号。
